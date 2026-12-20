@@ -78,7 +78,7 @@ function query() {
 function syncAddress() {
   const path = S.sel ? `/e/${S.sel}` : S.selPlace ? `/p/${S.selPlace}` : '/';
   const q = query(), url = path + (q ? '?' + q : '');
-  if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+  if (url !== location.pathname + location.search) history.replaceState(history.state, '', url);  // keeps the map mode entry
 }
 function readAddress() {
   const p = new URLSearchParams(location.search), day = /^\d{4}-\d\d-\d\d$/;
@@ -269,9 +269,10 @@ function initMap() {
   maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', true);
   map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
     center: [35.0, 31.45], zoom: 6.4, minZoom: 5, maxBounds: [[32.5, 28.8], [37.5, 34.2]], attributionControl: {compact: true},
-    // On a phone the page scrolls with one finger; the map moves with two (no getting stuck inside the map).
-    cooperativeGestures: !wide(),
-    locale: {'CooperativeGesturesHandler.MobileHelpText': 'כדי להזיז את המפה, השתמשו בשתי אצבעות',
+    // On a phone the page scrolls with one finger; the map moves with two (no getting stuck inside the map),
+    // or with one in the full-screen map mode (setMapMode).
+    cooperativeGestures: !wide() && !document.body.classList.contains('mapmode'),
+    locale: {'CooperativeGesturesHandler.MobileHelpText': 'להזזת המפה: שתי אצבעות, או "מפה במסך מלא"',
              'CooperativeGesturesHandler.WindowsHelpText': 'כדי להגדיל את המפה, החזיקו Ctrl וגללו',
              'CooperativeGesturesHandler.MacHelpText': 'כדי להגדיל את המפה, החזיקו ⌘ וגללו',
              'NavigationControl.ZoomIn': 'הגדלה', 'NavigationControl.ZoomOut': 'הקטנה'}});
@@ -342,6 +343,24 @@ function initMap() {
     if (e && e.lat != null) flyTo(e.lon, e.lat, 13); else if (p) flyTo(p.lon, p.lat, 13); else fitCenter();
   });
 }
+// The phone's full-screen map: the map covers the page and moves with one finger. It is a history entry, so the
+// phone's Back button returns to the list.
+function setMapMode(on, fromHistory = false) {
+  if (document.body.classList.contains('mapmode') === on) return;
+  document.body.classList.toggle('mapmode', on);
+  const b = $('#mapfull');
+  b.setAttribute('aria-pressed', on);
+  b.querySelector('span').textContent = on ? 'חזרה לרשימה' : 'מפה במסך מלא';
+  if (map) {
+    if (on || wide()) map.cooperativeGestures.disable(); else map.cooperativeGestures.enable();
+    requestAnimationFrame(() => map.resize());
+  }
+  if (on && !fromHistory) history.pushState({mapmode: 1}, '', location.href);
+  else if (!on && !fromHistory && history.state?.mapmode) history.back();
+}
+addEventListener('popstate', () => setMapMode(false, true));
+$('#mapfull').addEventListener('click', () => setMapMode(!document.body.classList.contains('mapmode')));
+
 function flyTo(lon, lat, zoom) {
   if (!mapReady) return;
   map.easeTo({center: [lon, lat], zoom: Math.max(map.getZoom(), zoom),
@@ -459,7 +478,8 @@ function closeSheet() {
   const sheet = $('#sheet'), wasOpen = !sheet.hidden;
   sheet.hidden = true;
   if (mapReady) { map.setFilter('selected', ['==', ['get', 'id'], -1]); map.setFilter('place-selected', ['==', ['get', 'id'], -1]); }
-  if (wasOpen) {  // back to where the visitor was: the card that opened it (redrawn since), else the list
+  if (wasOpen && document.body.classList.contains('mapmode')) $('#mapfull').focus({preventScroll: true});  // stay on the map
+  else if (wasOpen) {  // back to where the visitor was: the card that opened it (redrawn since), else the list
     queueMicrotask(() => {
       const el = (back != null && document.querySelector(`.card[data-id="${back}"]`)) || (returnFocus?.isConnected ? returnFocus : null);
       (el || $('#list')).focus({preventScroll: !el});

@@ -168,6 +168,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 .mapinfo{position:absolute;top:24px;inset-inline-end:24px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:14px;font-weight:500;z-index:2;pointer-events:none;box-shadow:0 4px 14px rgba(70,20,120,.14)}
 .mapinfo::before{content:'✨ '}
 .mapinfo:empty{display:none}
+.mapfull{display:none}  /* the phone's full-screen map; a computer's map is already big */
 .maplibregl-ctrl-group{border-radius:14px!important;overflow:hidden;box-shadow:0 4px 14px rgba(70,20,120,.18)!important}
 .maplibregl-ctrl-group button{width:38px;height:38px}
 .maplibregl-cooperative-gesture-screen{font-family:Rubik,sans-serif;font-size:18px}
@@ -275,7 +276,17 @@ html,body{height:auto}body{display:block}
 .mapwrap{order:-1;height:50svh;min-height:320px}
 #map{inset:10px 10px 4px}
 .maplibregl-ctrl-bottom-right{max-width:calc(100% - 60px)}  /* the credit must not cover the zoom buttons */
-.mapinfo{top:20px;inset-inline-end:20px}
+.mapfull{display:inline-flex;align-items:center;gap:7px;position:absolute;z-index:3;top:20px;inset-inline-start:20px;min-height:42px;padding:0 15px;border:0;border-radius:999px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(120,30,90,.35)}
+.mapfull svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.mapmode{overflow:hidden}
+body.mapmode .mapwrap{position:fixed;inset:0;height:auto;min-height:0;z-index:30}
+body.mapmode #map{inset:0;border-radius:0;border:0;box-shadow:none}
+body.mapmode .mapfull{top:calc(12px + env(safe-area-inset-top));inset-inline-start:12px;background:var(--bg);color:var(--ink);box-shadow:0 4px 16px rgba(70,20,120,.3)}
+body.mapmode .mapfull svg{display:none}
+body.mapmode .mapfull span::before{content:'‹ '}
+body.mapmode .mapinfo{top:calc(62px + env(safe-area-inset-top));inset-inline-start:12px}
+body.mapmode .maplibregl-ctrl-bottom-left{margin-bottom:env(safe-area-inset-bottom)}
+.mapinfo{top:70px;inset-inline-start:20px;inset-inline-end:auto}  /* under the full-screen button */
 .side{border:0;overflow:visible}
 .scroller{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px 6px;scrollbar-width:none}
 .sheet{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;max-height:80svh;border-radius:26px 26px 0 0;border-bottom:0;z-index:40;animation-name:sheet-up}
