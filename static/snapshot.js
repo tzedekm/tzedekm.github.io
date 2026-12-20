@@ -72,6 +72,21 @@ window.snapshotApi = async path => {
   throw notFound();
 };
 
+// Calendar files: the service worker answers /e/<id>.ics from data/ics.json. Until it controls the page (the first
+// visit), the link is answered here, from the same file.
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('a[href$=".ics"]'), m = a && /^\/e\/(\d+)\.ics$/.exec(a.getAttribute('href'));
+  if (!m || navigator.serviceWorker?.controller) return;
+  ev.preventDefault();
+  try {
+    const body = (await get('/data/ics.json'))[m[1]];
+    if (!body) return;
+    const url = URL.createObjectURL(new Blob([body], {type: 'text/calendar'}));
+    Object.assign(document.createElement('a'), {href: url, download: `event-${m[1]}.ics`}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (err) { console.warn('calendar', err); }
+});
+
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('service worker', err)));
 }
