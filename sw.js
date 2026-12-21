@@ -1,5 +1,5 @@
-const V = "20261220135431", APP = 'app-' + V, TILES = 'tiles', MAX_TILES = 4000;
-const SHELL = ["/", "/static/style.css?v=20261220135431", "/static/snapshot.js?v=20261220135431", "/static/app.js?v=20261220135431", "/static/icon.svg", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/icon-512.png", "/static/icons/icon-maskable-512.png", "/data/meta.json", "/data/events.json", "/data/places.json", "/data/ics.json"];
+const V = "20261221104432", APP = 'app-' + V, TILES = 'tiles', MAX_TILES = 4000;
+const SHELL = ["/", "/static/style.css?v=20261221104432", "/static/snapshot.js?v=20261221104432", "/static/app.js?v=20261221104432", "/static/icon.svg", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/icon-512.png", "/static/icons/icon-maskable-512.png", "/data/meta.json", "/data/events.json", "/data/places.json", "/data/ics.json"];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('app-') && k !== APP).map(k => caches.delete(k))))
