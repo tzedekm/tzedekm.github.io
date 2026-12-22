@@ -41,12 +41,12 @@ async function events(p) {
   return out;
 }
 
-// places.json: [id, kind, lat, lon, name, [ids of the events held there]]; details in data/places/<id % 20>.json.
+// places.json: [id, kind, lat, lon, name, [ids of the events held there], city]; details in data/places/<id % 20>.json.
 async function placesList(p) {
   const [from, to] = windowOf(p), [items, all] = await Promise.all([get('/data/places.json'), get('/data/events.json')]);
   const byId = new Map(all.map(e => [e.id, e]));
-  return items.map(([id, kind, lat, lon, name, evs]) =>
-    [id, kind, lat, lon, name, evs.filter(i => byId.has(i) && overlaps(byId.get(i), from, to)).length]);
+  return items.map(([id, kind, lat, lon, name, evs, city]) =>
+    [id, kind, lat, lon, name, evs.filter(i => byId.has(i) && overlaps(byId.get(i), from, to)).length, city]);
 }
 async function place(id, p) {
   const [from, to] = windowOf(p);
@@ -88,6 +88,11 @@ document.addEventListener('click', async ev => {
 });
 
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('service worker', err)));
+  const sw = navigator.serviceWorker, hadOne = !!sw.controller;
+  let reg;
+  addEventListener('load', () => sw.register('/sw.js').then(r => { reg = r; }).catch(err => console.warn('service worker', err)));
+  // An app left open for days: look for a new version when it is shown again, and offer it.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reg?.update().catch(() => {}); });
+  if (hadOne) sw.addEventListener('controllerchange', () => window.appToast?.('האירועים התעדכנו', {label: 'רענון', run: () => location.reload()}));
 }
 }
