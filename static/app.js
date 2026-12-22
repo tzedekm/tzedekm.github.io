@@ -489,7 +489,7 @@ function render(keep = false) {  // keep: the same list with small changes, so a
   $('#list').innerHTML = hintRow() + (real ? '' : emptyRow());
   if (!real && !(S.tab === 'events' && out.past)) rows = [];
   draw(Math.max(PAGE, had));
-  $('#surprise').hidden = !real;
+  $('#surprise').hidden = !real || !S.meta.features?.surprise;  // turned on and off in /admin
   updateMap();
   if (S.sel && !findEvent(S.sel)) closeSheet();
   syncAddress();
